@@ -18,6 +18,44 @@ Unlike proxy translators such as Geyser, GoCraft is not a protocol converter. Bo
 
 ---
 
+## Why GoCraft? ("Pumpkin already exists and it's better")
+
+It's a fair question, and the honest answer is: **GoCraft isn't trying to be a faster Java server than Pumpkin — it's solving a different problem.**
+
+Pumpkin (Rust) and most alternative server rewrites are excellent, but they target **one edition** — a native Java server. Bedrock support in that world almost always means bolting on a **proxy/translator** (Geyser-style) that converts Java packets to Bedrock at the edge.
+
+GoCraft's defining goal is different:
+
+> **One canonical, edition-neutral simulation that serves both Java *and* Bedrock natively — no proxy, no translation layer.**
+
+Concretely, that means:
+
+- **True shared-core cross-play.** The world, entities, players, combat, and time live in `core/`, which knows nothing about Java or Bedrock. Each edition has its own adapter that reads that same state and speaks its own native wire format. A Java and a Bedrock player aren't two worlds bridged together — they're the *same* world. See [[Architecture]].
+- **No proxy in the middle.** Nothing re-encodes Java packets for Bedrock. Both protocols evolve independently, avoiding the coupling and edge-cases translators inherit.
+- **Go, deliberately.** A single static binary, no JVM, simple concurrency, fast builds, and an approachable codebase for contributors who want to hack on a server without a huge toolchain.
+- **A clean architectural invariant.** The build *fails* if `core/` ever imports an edition adapter (`core/world/arch_test.go`), which keeps the edition-neutral core honest as the project grows.
+
+None of this makes Pumpkin "wrong" — GoCraft actually studies Pumpkin's data and AI goal models as a reference. If you want the fastest possible **Java-only** server, projects like Pumpkin are a great choice. If you want **Java and Bedrock players in one shared, native world from a single Go binary**, that's the niche GoCraft is built for.
+
+And to be clear: GoCraft is **early experimental software**, not a finished product. It's a from-scratch exploration of that cross-edition-core idea, not a drop-in replacement for a mature server.
+
+### Why Go is a great fit for a Minecraft server
+
+The original Minecraft server runs on the **JVM**, which is powerful but heavy: it reserves a large managed heap, adds significant baseline RAM overhead per instance, and pays for a big runtime and JIT warm-up before it reaches full speed. On small VPSes and multi-instance hosts, that memory cost is often the real bottleneck — not CPU.
+
+Go changes that equation:
+
+- **Low, predictable memory footprint.** No JVM heap to pre-size, no separate runtime process — a GoCraft instance starts lean and stays lean, which matters when you're running on modest hardware or packing many servers onto one box. Less RAM per instance means more instances (or more players) on the same machine.
+- **No JVM to install or tune.** GoCraft compiles to a **single static binary**. No `-Xmx`/`-Xms` flags, no Aikar's GC tuning, no JDK dependency — copy the binary and run it.
+- **Fast startup.** Native code with no JIT warm-up means the server is at full performance from the first tick, so restarts and cold boots are quick.
+- **Concurrency built for many connections.** Go's goroutines are extremely cheap compared to OS threads, and the scheduler is designed for exactly the "thousands of lightweight concurrent tasks" shape a network game server has — player connections, chunk streaming, entity ticking.
+- **A low-pause garbage collector.** Go's GC is tuned for low latency rather than raw throughput, which suits a tick-based server where long stop-the-world pauses would show up as lag spikes.
+- **Simple deployment & ops.** One binary, cross-compiles for Linux/Windows/ARM, tiny container images, and easy to drop into a Pterodactyl egg or a bare VPS.
+
+The trade-off is honest: a mature JVM server has years of optimization and a huge plugin ecosystem behind it. GoCraft is betting that a **lean, native, single-binary** server with a genuine cross-edition core is worth building — especially for people who want to run Minecraft without the JVM's memory tax.
+
+---
+
 ## Compatibility
 
 | Client | Status |
@@ -48,8 +86,11 @@ Unlike proxy translators such as Geyser, GoCraft is not a protocol converter. Bo
 | --- | --- |
 | [[Getting Started]] | Clone, build, run, and connect a client |
 | [[Configuration]] | Full `server.yml` reference and environment overrides |
+| [[Gameplay and Features]] | Every gameplay system: world gen, blocks, redstone, mobs, combat |
 | [[Commands]] | Every built-in command and its permission node |
 | [[Permissions]] | Group-based permissions and the browser editor |
+| [[Chat and Formatting]] | MiniMessage, chat format, and glyphs |
+| [[World Management]] | Storage, whitelist, bans, ClearLag, performance |
 | [[Bedrock and Cross-Play]] | Bedrock setup, shared features, packs, limitations |
 | [[Custom Items]] | Cross-edition custom item system |
 | [[Native Go Plugins]] | Plugin lifecycle, events, commands, packaging |
