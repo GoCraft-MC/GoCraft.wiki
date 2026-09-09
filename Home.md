@@ -35,6 +35,8 @@ Concretely, that means:
 - **Go, deliberately.** A single static binary, no JVM, simple concurrency, fast builds, and an approachable codebase for contributors who want to hack on a server without a huge toolchain.
 - **A clean architectural invariant.** The build *fails* if `core/` ever imports an edition adapter (`core/world/arch_test.go`), which keeps the edition-neutral core honest as the project grows.
 
+And on the performance worry specifically: **GoCraft's footprint is in the same ballpark as Pumpkin's.** Both are native, non-JVM servers, so the difference in memory and CPU use is small — not the order-of-magnitude gap people sometimes assume when comparing to a Java server. You are not trading away meaningful performance to get cross-play. On top of that, GoCraft gives you something Pumpkin doesn't: **native, first-class Bedrock** — the real Bedrock protocol served directly from the shared core, not a translated or proxied approximation.
+
 None of this makes Pumpkin "wrong" — GoCraft actually studies Pumpkin's data and AI goal models as a reference. If you want the fastest possible **Java-only** server, projects like Pumpkin are a great choice. If you want **Java and Bedrock players in one shared, native world from a single Go binary**, that's the niche GoCraft is built for.
 
 And to be clear: GoCraft is **early experimental software**, not a finished product. It's a from-scratch exploration of that cross-edition-core idea, not a drop-in replacement for a mature server.
